@@ -1,4 +1,6 @@
 <?php
+    session_start();
+
     if (isset($_POST['login']))
     {
         try
@@ -18,6 +20,7 @@
 
         if (count($result) > 0)
         {
+            $_SESSION['username'] = $_POST['username'];
             header('Location: InitialQuote.php');
         }
     }

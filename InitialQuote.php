@@ -128,21 +128,36 @@
                 $dsn = "mysql:host=courses;dbname=z2076145";
                 $pdo = new PDO($dsn, "z2076145", "2005Mar16");
 
-                $quoteInsertSQL = 'INSERT INTO quotes VALUES(null, :customer, :secretNotes, :contact)';
+                $quoteSum = 0.0;
+
+                for ($y = 0; $y < $_SESSION['addItem' . $rowSet[$i][0] . '']; $y++)
+                {
+                    $cost = 'cost' . $rowSet[$i][0] . ':' . $y . '';
+
+                    $quoteSum = $quoteSum + $_POST[$cost];
+                }
+
+                $quoteInsertSQL = 'INSERT INTO Quotes VALUES(null, \'ordered\', CURRENT_DATE(), :user, :customer, :cost, :contact, :secretNotes)';
                 $prep = $pdo->prepare($quoteInsertSQL);
-                $re = $prep->execute(array(':customer' => $rowSet[$i][0], ':secretNotes' => $_POST['secretNotes' . $rowSet[$i][0] . ''], ':contact' =>$_POST['customerEmail' . $rowSet[$i][0] . '']));
+                $re = $prep->execute(array(
+                 ':user' => $_SESSION['username'],
+                 ':customer' => $rowSet[$i][1], 
+                 ':cost' => $quoteSum,
+                 ':secretNotes' => $_POST['secretNotes' . $rowSet[$i][0] . ''],
+                 ':contact' => $_POST['customerEmail' . $rowSet[$i][0] . ''])
+                );
 
                 $quoteIDSQL = 'SELECT LAST_INSERT_ID()';
                 $prep = $pdo->prepare($quoteIDSQL);
                 $re = $prep->execute();
                 $quoteID = $prep->fetchColumn();
 
-                for ($y = 0; $y < $_SESSION['addItem' . $rowSet[$i][0] . '']; $y++)
+                for ($z = 0; $z < $_SESSION['addItem' . $rowSet[$i][0] . '']; $z++)
                 {
-                    $LIDesc = 'LIDesc' . $rowSet[$i][0] . ':' . $y . '';
-                    $cost = 'cost' . $rowSet[$i][0] . ':' . $y . '';
+                    $LIDesc = 'LIDesc' . $rowSet[$i][0] . ':' . $z . '';
+                    $cost = 'cost' . $rowSet[$i][0] . ':' . $z . '';
 
-                    $LIInsertSQL = 'INSERT INTO lineItems Values(0, :quoteID, :LIDesc, :cost)';
+                    $LIInsertSQL = 'INSERT INTO LineItems Values(0, :quoteID, :LIDesc, :cost)';
                     $prep = $pdo->prepare($LIInsertSQL);
                     $re = $prep->execute(array(':quoteID' => $quoteID, ':LIDesc' => $_POST[$LIDesc], ':cost' => $_POST[$cost]));
                 }

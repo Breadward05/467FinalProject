@@ -29,7 +29,7 @@
         <input type = 'submit' name = 'quoteRedir' value = 'CustomerPage' />
 
         <?php
-            $sql = 'SELECT * FROM quotes';
+            $sql = 'SELECT * FROM Quotes';
             $prep = $pdo->prepare($sql);
             $re = $prep->execute();
             $rows = $prep->fetchAll();
@@ -47,9 +47,13 @@
         echo '<table>';
         echo '<tr>';
         echo '<th>Quote ID</th>';
-        echo '<th>Customer ID</th>';
-        echo '<th>Secret Notes</th>';
+        echo '<th>Quote Status</th>';
+        echo '<th>Creation Date</th>';
+        echo '<th>Sales person</th>';
+        echo '<th>Customer Name</th>';
+        echo '<th>Price</th>';
         echo '<th>Contact</th>';
+        echo '<th>Secret Notes</th>';
         echo '</tr>';
 
         outputRows($rows);
@@ -87,35 +91,31 @@
             if (isset($_POST['cancelQuote' . $rowSet[$i][0] . '']))
             {
                 unset($_SESSION['"' . $rowSet[$i][0] . '"']);
-                unset($_SESSION['addItem' . $quoteID . 'Edit']);
+                unset($_SESSION['addItem' . $rowSet[$i][0] . 'Edit']);
             }
 
             if (isset($_POST['editQuote' . $rowSet[$i][0] .'']))
             {
+                updateQuote($rowSet[$i][0]);
+
+                unset($_POST['editQuote' . $rowSet[$i][0] .'']);
+                unset($_SESSION['addItem' . $rowSet[$i][0] . 'Edit']);
+            }
+
+            if (isset($_POST['finalizeQuote' . $rowSet[$i][0] .'']))
+            {
+                $quoteID = $rowSet[$i][0];
+
+                updateQuote($quoteID);
+
                 $dsn = "mysql:host=courses;dbname=z2076145";
                 $pdo = new PDO($dsn, "z2076145", "2005Mar16");
 
-                $quoteUpdateSQL = 'UPDATE quotes SET secretNotes = :secretNotes, contact = :contact WHERE quoteID = :quoteID';
-                $prep = $pdo->prepare($quoteUpdateSQL);
-                $re = $prep->execute(array(':secretNotes' => $_POST['secretNotes' . $rowSet[$i][0] . ''], ':contact' => $_POST['customerEmail' . $rowSet[$i][0] . ''], ':quoteID' => $rowSet[$i][0]));
+                $quoteFinalizeSQL = 'UPDATE Quotes SET quote_status = \'finalized\' WHERE quote_id = :quoteID';
+                $prep = $pdo->prepare($quoteFinalizeSQL);
+                $re = $prep->execute(array(':quoteID' => $quoteID));
 
-                $deleteOldLISQL = 'DELETE FROM lineItems WHERE quoteID = :quoteID';
-                $prep = $pdo->prepare($deleteOldLISQL);
-                $re = $prep->execute(array(':quoteID' => $rowSet[$i][0]));
-
-                $quoteID = $rowSet[$i][0];
-
-                for ($y = 0; $y < $_SESSION['addItem' . $rowSet[$i][0] . 'Edit']; $y++)
-                {
-                    $LIDesc = 'LIDesc' . $rowSet[$i][0] . ':' . $y . '';
-                    $cost = 'cost' . $rowSet[$i][0] . ':' . $y . '';
-
-                    $LIInsertSQL = 'INSERT INTO lineItems Values(0, :quoteID, :LIDesc, :cost)';
-                    $prep = $pdo->prepare($LIInsertSQL);
-                    $re = $prep->execute(array(':quoteID' => $quoteID, ':LIDesc' => $_POST[$LIDesc], ':cost' => $_POST[$cost]));
-                }
-
-                unset($_POST['editQuote' . $rowSet[$i][0] .'']);
+                unset($_POST['finalizeQuote' . $quoteID .'']);
                 unset($_SESSION['addItem' . $quoteID . 'Edit']);
             }
 
@@ -128,21 +128,59 @@
         }
     }
 
+    function updateQuote($quoteID)
+    {
+        $dsn = "mysql:host=courses;dbname=z2076145";
+        $pdo = new PDO($dsn, "z2076145", "2005Mar16");
+
+        $quoteSum = 0.0;
+
+        for ($y = 0; $y < $_SESSION['addItem' . $quoteID . 'Edit']; $y++)
+        {
+            $cost = 'cost' . $quoteID . ':' . $y . '';
+
+            $quoteSum = $quoteSum + $_POST[$cost];
+        }
+
+        $quoteUpdateSQL = 'UPDATE Quotes SET price = :cost, contact = :contact, secret_notes = :secretNotes WHERE quote_id = :quoteID';
+        $prep = $pdo->prepare($quoteUpdateSQL);
+        $re = $prep->execute(array(':cost' => $quoteSum,
+            ':contact' => $_POST['customerEmail' . $quoteID . ''],
+            ':secretNotes' => $_POST['secretNotes' . $quoteID . ''],
+            ':quoteID' => $quoteID)
+        );
+
+        $deleteOldLISQL = 'DELETE FROM LineItems WHERE quote_id = :quoteID';
+        $prep = $pdo->prepare($deleteOldLISQL);
+        $re = $prep->execute(array(':quoteID' => $quoteID));
+
+        for ($y = 0; $y < $_SESSION['addItem' . $quoteID . 'Edit']; $y++)
+        {
+            $LIDesc = 'LIDesc' . $quoteID . ':' . $y . '';
+            $cost = 'cost' . $quoteID . ':' . $y . '';
+
+            $LIInsertSQL = 'INSERT INTO LineItems Values(0, :quoteID, :LIDesc, :cost)';
+            $prep = $pdo->prepare($LIInsertSQL);
+            $re = $prep->execute(array(':quoteID' => $quoteID, ':LIDesc' => $_POST[$LIDesc], ':cost' => $_POST[$cost]));
+        }
+    }
+
     function openQuote($quoteID)
     {
         echo '</table>';
 
-        $preVals = getPreVals($quoteID);
+        $preLIVals = getPreLIVals($quoteID);
+        $preQuoteVals = getPreQuoteVals($quoteID);
 
         if (!isset($_SESSION['addItem' . $quoteID . 'Edit']))
         {
-            $_SESSION['addItem' . $quoteID . 'Edit'] = count($preVals);
+            $_SESSION['addItem' . $quoteID . 'Edit'] = count($preLIVals);
         }
 
         for ($i = 0; $i < $_SESSION['addItem' . $quoteID . 'Edit']; $i++)
         {
-            echo '<input type="text" name="LIDesc' . $quoteID . ':' . $i . '" value = "' . $preVals[$i][2] . '" /> Line Item Desc';
-            echo '<input type="text" name="cost' . $quoteID . ':' . $i . '" value = "' . $preVals[$i][3] . '"  /> Item Cost';
+            echo '<input type="text" name="LIDesc' . $quoteID . ':' . $i . '" value = "' . $preLIVals[$i][2] . '" /> Line Item Desc';
+            echo '<input type="text" name="cost' . $quoteID . ':' . $i . '" value = "' . $preLIVals[$i][3] . '"  /> Item Cost';
             echo "<br />";
         }
 
@@ -150,24 +188,36 @@
         echo '<input type="submit" name="removeItem' . $quoteID . 'Edit" value="Remove Item" />';
         echo '<br /><br />';
 
-        echo '<input type="text" name="customerEmail' . $quoteID . '" /> Customer Email';
-        echo '<input type="text" name="secretNotes' . $quoteID . '" /> Secret Notes (optional)';
+        echo '<input type="text" name="customerEmail' . $quoteID . '" value = "' . $preQuoteVals[0][0] . '" /> Customer Email';
+        echo '<input type="text" name="secretNotes' . $quoteID . '" value = "' . $preQuoteVals[0][1] . '" /> Secret Notes (optional)';
         echo '<br />';
 
-        echo '<input type="submit" name="editQuote' . $quoteID . '" value="Submit Quote" />';
+        echo '<input type="submit" name="finalizeQuote' . $quoteID . '" value="Finalize Quote" />';        
+        echo '<input type="submit" name="editQuote' . $quoteID . '" value="Edit Quote" />';
         echo '<input type="submit" name="cancelQuote' . $quoteID . '" value="Cancel Quote" />';
 
         echo '<table>';
     }
 
-    function getPreVals($quoteID)
+    function getPreLIVals($quoteID)
     {
-
         $dsn = "mysql:host=courses;dbname=z2076145";
         $pdo = new PDO($dsn, "z2076145", "2005Mar16");
 
-        $getLISQL = 'SELECT * FROM lineItems WHERE quoteID = :quoteID';
+        $getLISQL = 'SELECT * FROM LineItems WHERE quote_id = :quoteID';
         $prep = $pdo->prepare($getLISQL);
+        $re = $prep->execute(array(':quoteID' => $quoteID));
+
+        return $prep->fetchAll();
+    }
+
+    function getPreQuoteVals($quoteID)
+    {
+        $dsn = "mysql:host=courses;dbname=z2076145";
+        $pdo = new PDO($dsn, "z2076145", "2005Mar16");
+
+        $getQuoteSQL = 'SELECT contact, secret_notes FROM Quotes WHERE quote_id = :quoteID';
+        $prep = $pdo->prepare($getQuoteSQL);
         $re = $prep->execute(array(':quoteID' => $quoteID));
 
         return $prep->fetchAll();
