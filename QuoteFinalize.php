@@ -11,8 +11,16 @@
     </head>
     <body>
         <?php
+            // keep session variables through searches and edits
             session_start();
 
+            if (isset($_SESSION['successfulFinalization']))
+            {
+                //echo 'Quote ' . $_SESSION['successfulFinalization'] . ' finalized';
+                unset($_SESSION['successfulFinalization']);
+            }
+
+            // connect to db
             try
             {
                 $dsn = "mysql:host=courses;dbname=z2076145";
@@ -29,7 +37,8 @@
         <input type = 'submit' name = 'quoteRedir' value = 'CustomerPage' />
 
         <?php
-            $sql = 'SELECT * FROM Quotes';
+            // get all quotes that the sales associate can edit
+            $sql = 'SELECT * FROM Quotes WHERE quote_status = \'ordered\'';
             $prep = $pdo->prepare($sql);
             $re = $prep->execute();
             $rows = $prep->fetchAll();
@@ -63,9 +72,11 @@
 
     function outputRows($rowSet)
     {
+        // for every quote
         for ($i = 0; $i < count($rowSet); $i++)
         {
             echo '<tr>';
+            // output each cell
             for ($y = 0; $y < count($rowSet[$i]); $y++)
             {
                 echo '<td>' . $rowSet[$i][$y] . '</td>';
@@ -75,7 +86,7 @@
 
             if (isset($_POST[$rowSet[$i][0]]))
             {
-                $_SESSION['"' . $rowSet[$i][0] . '"'] = "set";
+                $_SESSION['"' . $rowSet[$i][0] . 'Edit"'] = "set";
             }
 
             if (isset($_POST['addItem' . $rowSet[$i][0] . 'Edit']))
@@ -90,7 +101,7 @@
 
             if (isset($_POST['cancelQuote' . $rowSet[$i][0] . '']))
             {
-                unset($_SESSION['"' . $rowSet[$i][0] . '"']);
+                unset($_SESSION['"' . $rowSet[$i][0] . 'Edit"']);
                 unset($_SESSION['addItem' . $rowSet[$i][0] . 'Edit']);
             }
 
@@ -115,11 +126,14 @@
                 $prep = $pdo->prepare($quoteFinalizeSQL);
                 $re = $prep->execute(array(':quoteID' => $quoteID));
 
+                echo 'Quote ' . $quoteID . ' finalized';
+
                 unset($_POST['finalizeQuote' . $quoteID .'']);
                 unset($_SESSION['addItem' . $quoteID . 'Edit']);
+                unset($_SESSION['"' . $rowSet[$i][0] . 'Edit"']);
             }
 
-            if (isset($_SESSION['"' . $rowSet[$i][0] . '"']))
+            if (isset($_SESSION['"' . $rowSet[$i][0] . 'Edit"']))
             {
                 openQuote($rowSet[$i][0]);
             }

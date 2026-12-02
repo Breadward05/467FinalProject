@@ -1,4 +1,5 @@
 <?php
+    // redirect to quote finalize page
     if (isset($_POST['quoteRedir']))
     {
         header('Location: QuoteFinalize.php');
@@ -11,7 +12,10 @@
     </head>
     <body>
         <?php
+            // keep session variables through searches and edits
             session_start();
+
+            // connect to db
             try
             {
                 $dsn = "mysql:host=courses;dbname=z2076145";
@@ -29,24 +33,30 @@
 
         <br /><br />
 
+        <!-- search bar -->
+
         <input type ='text' name = 'name' /> Customer Name
         <br />
         <input type = 'submit' name = 'customerName' value = 'Search' />
         <input type = 'submit' name = 'clear' value = 'Clear Search' />
 
         <?php
+            // clear search
             if(isset($_POST['clear']))
             {
                 unset($_SESSION['customerName']);
             }
 
+            // moves POST value into persistent variable
             if (isset($_POST['name']) && $_POST['name'] != "")
             {
                 $_SESSION["customerName"] = $_POST['name'];
             }
-
+            
+            // if user searches
             if(isset($_SESSION['customerName']) && $_SESSION['customerName'] != "")
             {
+                // find all customers who have the name that was searched
                 $sql = 'SELECT * FROM customers WHERE :name = name';
                 $prep = $pdo->prepare($sql);
                 $re = $prep->execute(array(':name' => $_SESSION['customerName']));
@@ -72,6 +82,7 @@
 <?php
     function customerOutput($rows)
     {
+        // table start and table headers
         echo '<table>';
         echo '<tr>';
         echo '<th>ID</th>';
@@ -88,9 +99,11 @@
 
     function outputRows($rowSet)
     {
+        // for every customer
         for ($i = 0; $i < count($rowSet); $i++)
         {
             echo '<tr>';
+            // output each cell
             for ($y = 0; $y < count($rowSet[$i]); $y++)
             {
                 echo '<td>' . $rowSet[$i][$y] . '</td>';
@@ -103,16 +116,19 @@
                 $_SESSION['"' . $rowSet[$i][0] . '"'] = "set";
             }
 
+            // initialize line item count
             if (!isset($_SESSION['addItem' . $rowSet[$i][0] . '']))
             {
                 $_SESSION['addItem' . $rowSet[$i][0] . ''] = 1;
             }
 
+            // increment line item count
             if (isset($_POST['addItem' . $rowSet[$i][0] . '']))
             {
                 $_SESSION['addItem' . $rowSet[$i][0] . '']++;
             }
 
+            // decrement line item count
             if (isset($_POST['removeItem' . $rowSet[$i][0] . '']))
             {
                 $_SESSION['addItem' . $rowSet[$i][0] . '']--;
@@ -130,6 +146,7 @@
 
                 $quoteSum = 0.0;
 
+                // sum up line item cost
                 for ($y = 0; $y < $_SESSION['addItem' . $rowSet[$i][0] . '']; $y++)
                 {
                     $cost = 'cost' . $rowSet[$i][0] . ':' . $y . '';
@@ -147,6 +164,7 @@
                  ':contact' => $_POST['customerEmail' . $rowSet[$i][0] . ''])
                 );
 
+                // get inserted id
                 $quoteIDSQL = 'SELECT LAST_INSERT_ID()';
                 $prep = $pdo->prepare($quoteIDSQL);
                 $re = $prep->execute();
@@ -154,15 +172,18 @@
 
                 for ($z = 0; $z < $_SESSION['addItem' . $rowSet[$i][0] . '']; $z++)
                 {
+                    // get line item description and cost for each line item
                     $LIDesc = 'LIDesc' . $rowSet[$i][0] . ':' . $z . '';
                     $cost = 'cost' . $rowSet[$i][0] . ':' . $z . '';
 
+                    // insert each line item into LineItems
                     $LIInsertSQL = 'INSERT INTO LineItems Values(0, :quoteID, :LIDesc, :cost)';
                     $prep = $pdo->prepare($LIInsertSQL);
                     $re = $prep->execute(array(':quoteID' => $quoteID, ':LIDesc' => $_POST[$LIDesc], ':cost' => $_POST[$cost]));
                 }
 
                 unset($_POST['submitQuote' . $rowSet[$i][0] .'']);
+                unset($_SESSION['"' . $rowSet[$i][0] . '"']);
             }
 
             if (isset($_SESSION['"' . $rowSet[$i][0] . '"']))
@@ -178,6 +199,7 @@
     {
         echo '</table>';
 
+        // shows a new line item slot for each line item slot requested by the user
         for ($i = 0; $i < $_SESSION['addItem' . $customerID . '']; $i++)
         {
             echo '<input type="text" name="LIDesc' . $customerID . ':' . $i . '" /> Line Item Desc';
