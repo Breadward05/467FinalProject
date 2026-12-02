@@ -25,6 +25,18 @@
             {
                 echo "Failure connecting to database: " . $err->getMessage();
             }
+
+            // moves POST value into persistent variable
+            if (isset($_POST['name']) && $_POST['name'] != "")
+            {
+                $_SESSION["customerName"] = $_POST['name'];
+            }
+
+            // clear search
+            if(isset($_POST['clear']) || $_POST['name'] == "")
+            {
+                unset($_SESSION['customerName']);
+            }
         ?>
 
         <form action = '#' method='POST'>
@@ -35,23 +47,22 @@
 
         <!-- search bar -->
 
-        <input type ='text' name = 'name' /> Customer Name
+        <?php
+            if (isset($_SESSION['customerName']))
+            {
+                echo "<input type ='text' name = 'name' value = '" . $_SESSION['customerName'] . "' /> Customer Name";
+            }
+            else
+            {
+                echo "<input type ='text' name = 'name' /> Customer Name";
+            }
+        ?>
+
         <br />
         <input type = 'submit' name = 'customerName' value = 'Search' />
         <input type = 'submit' name = 'clear' value = 'Clear Search' />
 
         <?php
-            // clear search
-            if(isset($_POST['clear']))
-            {
-                unset($_SESSION['customerName']);
-            }
-
-            // moves POST value into persistent variable
-            if (isset($_POST['name']) && $_POST['name'] != "")
-            {
-                $_SESSION["customerName"] = $_POST['name'];
-            }
             
             // if user searches
             if(isset($_SESSION['customerName']) && $_SESSION['customerName'] != "")
@@ -158,7 +169,7 @@
                 $prep = $pdo->prepare($quoteInsertSQL);
                 $re = $prep->execute(array(
                  ':user' => $_SESSION['username'],
-                 ':customer' => $rowSet[$i][1], 
+                 ':customer' => $rowSet[$i][0], 
                  ':cost' => $quoteSum,
                  ':secretNotes' => $_POST['secretNotes' . $rowSet[$i][0] . ''],
                  ':contact' => $_POST['customerEmail' . $rowSet[$i][0] . ''])

@@ -59,7 +59,7 @@
         echo '<th>Quote Status</th>';
         echo '<th>Creation Date</th>';
         echo '<th>Sales person</th>';
-        echo '<th>Customer Name</th>';
+        echo '<th>Customer ID</th>';
         echo '<th>Price</th>';
         echo '<th>Contact</th>';
         echo '<th>Secret Notes</th>';
@@ -89,22 +89,25 @@
                 $_SESSION['"' . $rowSet[$i][0] . 'Edit"'] = "set";
             }
 
+            // increment line item count
             if (isset($_POST['addItem' . $rowSet[$i][0] . 'Edit']))
             {
                 $_SESSION['addItem' . $rowSet[$i][0] . 'Edit']++;
             }
 
+            // decrement line item count
             if (isset($_POST['removeItem' . $rowSet[$i][0] . 'Edit']))
             {
                 $_SESSION['addItem' . $rowSet[$i][0] . 'Edit']--;
             }
 
-            if (isset($_POST['cancelQuote' . $rowSet[$i][0] . '']))
+            if (isset($_POST['cancelEdit' . $rowSet[$i][0] . '']))
             {
                 unset($_SESSION['"' . $rowSet[$i][0] . 'Edit"']);
                 unset($_SESSION['addItem' . $rowSet[$i][0] . 'Edit']);
             }
 
+            // edit quote
             if (isset($_POST['editQuote' . $rowSet[$i][0] .'']))
             {
                 updateQuote($rowSet[$i][0]);
@@ -113,6 +116,7 @@
                 unset($_SESSION['addItem' . $rowSet[$i][0] . 'Edit']);
             }
 
+            // edit and finalize quote
             if (isset($_POST['finalizeQuote' . $rowSet[$i][0] .'']))
             {
                 $quoteID = $rowSet[$i][0];
@@ -149,6 +153,7 @@
 
         $quoteSum = 0.0;
 
+        // sum up line item values
         for ($y = 0; $y < $_SESSION['addItem' . $quoteID . 'Edit']; $y++)
         {
             $cost = 'cost' . $quoteID . ':' . $y . '';
@@ -156,6 +161,7 @@
             $quoteSum = $quoteSum + $_POST[$cost];
         }
 
+        // update quote with new price total, contact info, and secret notes
         $quoteUpdateSQL = 'UPDATE Quotes SET price = :cost, contact = :contact, secret_notes = :secretNotes WHERE quote_id = :quoteID';
         $prep = $pdo->prepare($quoteUpdateSQL);
         $re = $prep->execute(array(':cost' => $quoteSum,
@@ -164,10 +170,12 @@
             ':quoteID' => $quoteID)
         );
 
+        // delete the old line items
         $deleteOldLISQL = 'DELETE FROM LineItems WHERE quote_id = :quoteID';
         $prep = $pdo->prepare($deleteOldLISQL);
         $re = $prep->execute(array(':quoteID' => $quoteID));
 
+        // insert replacement/new line items
         for ($y = 0; $y < $_SESSION['addItem' . $quoteID . 'Edit']; $y++)
         {
             $LIDesc = 'LIDesc' . $quoteID . ':' . $y . '';
@@ -183,14 +191,17 @@
     {
         echo '</table>';
 
+        // get existing quote values
         $preLIVals = getPreLIVals($quoteID);
         $preQuoteVals = getPreQuoteVals($quoteID);
 
+        // initialize line item count with enough to fill with existing values
         if (!isset($_SESSION['addItem' . $quoteID . 'Edit']))
         {
             $_SESSION['addItem' . $quoteID . 'Edit'] = count($preLIVals);
         }
 
+        // create text boxes initialized with existing values
         for ($i = 0; $i < $_SESSION['addItem' . $quoteID . 'Edit']; $i++)
         {
             echo '<input type="text" name="LIDesc' . $quoteID . ':' . $i . '" value = "' . $preLIVals[$i][2] . '" /> Line Item Desc';
@@ -202,13 +213,14 @@
         echo '<input type="submit" name="removeItem' . $quoteID . 'Edit" value="Remove Item" />';
         echo '<br /><br />';
 
+        // initialize email and secret notes with existing values
         echo '<input type="text" name="customerEmail' . $quoteID . '" value = "' . $preQuoteVals[0][0] . '" /> Customer Email';
         echo '<input type="text" name="secretNotes' . $quoteID . '" value = "' . $preQuoteVals[0][1] . '" /> Secret Notes (optional)';
         echo '<br />';
 
         echo '<input type="submit" name="finalizeQuote' . $quoteID . '" value="Finalize Quote" />';        
         echo '<input type="submit" name="editQuote' . $quoteID . '" value="Edit Quote" />';
-        echo '<input type="submit" name="cancelQuote' . $quoteID . '" value="Cancel Quote" />';
+        echo '<input type="submit" name="cancelEdit' . $quoteID . '" value="Cancel Edit" />';
 
         echo '<table>';
     }
@@ -218,6 +230,7 @@
         $dsn = "mysql:host=courses;dbname=z2076145";
         $pdo = new PDO($dsn, "z2076145", "2005Mar16");
 
+        // get existing line items for quote
         $getLISQL = 'SELECT * FROM LineItems WHERE quote_id = :quoteID';
         $prep = $pdo->prepare($getLISQL);
         $re = $prep->execute(array(':quoteID' => $quoteID));
@@ -230,6 +243,7 @@
         $dsn = "mysql:host=courses;dbname=z2076145";
         $pdo = new PDO($dsn, "z2076145", "2005Mar16");
 
+        // get existing contact and secret notes for quote
         $getQuoteSQL = 'SELECT contact, secret_notes FROM Quotes WHERE quote_id = :quoteID';
         $prep = $pdo->prepare($getQuoteSQL);
         $re = $prep->execute(array(':quoteID' => $quoteID));
