@@ -165,7 +165,7 @@
                     $quoteSum = $quoteSum + $_POST[$cost];
                 }
 
-                $quoteInsertSQL = 'INSERT INTO Quotes VALUES(null, \'ordered\', CURRENT_DATE(), :user, :customer, :cost, :contact, :secretNotes)';
+                $quoteInsertSQL = 'INSERT INTO Quotes VALUES(null, \'ordered\', CURRENT_DATE(), :user, :customer, :cost, :contact, :secretNotes, 0)';
                 $prep = $pdo->prepare($quoteInsertSQL);
                 $re = $prep->execute(array(
                  ':user' => $_SESSION['username'],

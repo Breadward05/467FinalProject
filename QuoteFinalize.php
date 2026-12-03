@@ -38,7 +38,7 @@
 
         <?php
             // get all quotes that the sales associate can edit
-            $sql = 'SELECT * FROM Quotes WHERE quote_status = \'ordered\'';
+            $sql = 'SELECT quote_id, quote_status, creation_date, sales_person, customer_id, price, contact, secret_notes FROM Quotes WHERE quote_status = \'ordered\'';
             $prep = $pdo->prepare($sql);
             $re = $prep->execute();
             $rows = $prep->fetchAll();

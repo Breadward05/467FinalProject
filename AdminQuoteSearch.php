@@ -101,7 +101,7 @@
                         $re = $prep->execute(array(':customerName' => $_SESSION['cName']));
                         $rows = $prep->fetchAll();
 
-                        // if there is a match
+                        // if there is a name match
                         if (count($rows) > 0)
                         {
                             // find quotes from a specific customer
@@ -111,11 +111,19 @@
                             $re = $prep->execute(array(':customerID' => $customerID, ':status' => $_SESSION['status']));
                             $rows = $prep->fetchAll();
 
-                            quoteOutput($rows);
+                            // if there is a status + name match
+                            if (count($rows) > 0)
+                            {
+                                quoteOutput($rows);                                
+                            }
+                            else
+                            {
+                                echo "<br />No matches found";
+                            }
                         }
                         else
                         {
-                            echo "No matches found";
+                            echo "<br />No matches found";
                         }
                     }
                     else // no name + status
@@ -132,7 +140,7 @@
                         }
                         else
                         {
-                            echo "No matches found";
+                            echo "<br />No matches found";
                         }
                     }
                 }
@@ -151,11 +159,18 @@
                         $re = $prep->execute(array(':customerID' => $customerID));
                         $rows = $prep->fetchAll();
 
-                        quoteOutput($rows);
+                        if (count($rows) > 0)
+                        {
+                            quoteOutput($rows);                                
+                        }
+                        else
+                        {
+                            echo "<br />No matches found";
+                        }
                     }
                     else
                     {
-                        echo "No matches found";
+                        echo "<br />No matches found";
                     }
                 }
             }
@@ -172,7 +187,7 @@
                 }
                 else
                 {
-                    echo "No matches found";
+                    echo "<br />No matches found";
                 }
             }
         ?>
@@ -194,6 +209,7 @@
         echo '<th>Price</th>';
         echo '<th>Contact</th>';
         echo '<th>Secret Notes</th>';
+        echo '<th>Commission</th>';
         echo '</tr>';
 
         outputRows($rows);
