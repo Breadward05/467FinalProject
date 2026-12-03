@@ -5,8 +5,8 @@
 			try
 			{
 				// Connect to Database
-				$dsn = "mysql:host=courses;dbname=z2066571";
-				$pdo = new PDO($dsn, "z2066571", "2005Jan19");
+				$dsn = "mysql:host=courses;dbname=z2076145";
+				$pdo = new PDO($dsn, "z2076145", "2005Mar16");
 				$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 				
 				// New Line Item
