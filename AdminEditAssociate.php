@@ -50,7 +50,7 @@
     </head>
     <body>
         <h2>Plant Repair Services: Administration</h2>
-        <a href="AdminAssociates.php">Associates</a> | <a href="AdminQuotes.php">Quotes</a>
+        <a href="AdminAssociates.php">Associates</a> | <a href="AdminQuoteSearch.php">Quotes</a>
 
         <h3>Edit Associate: <?php echo h($username); ?></h3>
 
