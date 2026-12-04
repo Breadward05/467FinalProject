@@ -44,7 +44,7 @@
     }
 
     // get all associates
-    $prep = $pdo->prepare('SELECT username, name, address, commission FROM users ORDER BY name');
+    $prep = $pdo->prepare("SELECT username, name, address, commission FROM users WHERE role = 'sales_associate' ORDER BY name");
     $prep->execute();
     $rows = $prep->fetchAll();
 ?>
