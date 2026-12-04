@@ -18,8 +18,8 @@
             // connect to db
             try
             {
-                $dsn = "mysql:host=courses;dbname=z2076145";
-                $pdo = new PDO($dsn, "z2076145", "2005Mar16");
+                $dsn = "mysql:host=blitz.cs.niu.edu;mysql:port=3306;dbname=csci467";
+                $pdo = new PDO($dsn, "student", "student");
             }
             catch(PDOexception $err)
             {
